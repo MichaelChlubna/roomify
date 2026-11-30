@@ -21,3 +21,7 @@ export const getSessionSecret = () => {
 
     return secret;
 };
+
+// Public address for links in e-mails; falls back to the address of the current request.
+export const getAppUrl = (request: Request) =>
+    (process.env.APP_URL || new URL(request.url).origin).replace(/\/$/, "");

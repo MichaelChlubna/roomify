@@ -16,6 +16,15 @@ services:
       SESSION_SECRET: "${SERVICE_PASSWORD_64_SESSION}"
       ALLOW_REGISTRATION: "${ALLOW_REGISTRATION:-true}"
       MAX_UPLOAD_MB: "${MAX_UPLOAD_MB:-10}"
+      # Public address used in e-mailed links
+      APP_URL: "${APP_URL:-https://fotky.bytynadlani.cz}"
+      # SMTP for password reset e-mails (same settings as the byty project)
+      SMTP_HOST: "${SMTP_HOST:-}"
+      SMTP_PORT: "${SMTP_PORT:-587}"
+      SMTP_SECURE: "${SMTP_SECURE:-false}"
+      SMTP_USER: "${SMTP_USER:-}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+      SMTP_FROM: "${SMTP_FROM:-Interio <noreply@bytynadlani.cz>}"
     volumes:
       - roomify-data:/data
     expose:
