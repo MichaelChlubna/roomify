@@ -7,7 +7,7 @@ import { PROJECT_KINDS, type ProjectKind } from "../../lib/constants";
 
 export async function loader({ request }: Route.LoaderArgs) {
     const user = await requireUser(request);
-    return Response.json({ projects: listProjects(user.id).map(toDesignItem) });
+    return Response.json({ projects: listProjects(user.id).map((project) => toDesignItem(project)) });
 }
 
 export async function action({ request }: Route.ActionArgs) {

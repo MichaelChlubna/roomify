@@ -313,6 +313,81 @@
                 }
             }
 
+            .version-history,
+            .label-controls {
+                @apply flex flex-col gap-3 p-5 border-t border-border;
+
+                .design-label {
+                    @apply flex flex-wrap items-center gap-x-2 text-sm font-semibold text-foreground;
+                }
+
+                .hint {
+                    @apply text-xs font-normal text-muted-foreground;
+                }
+            }
+
+            .version-strip {
+                @apply flex gap-3 overflow-x-auto pb-1;
+
+                .version-item {
+                    @apply flex flex-col shrink-0 w-40 rounded-xl border border-border-strong bg-card overflow-hidden text-left transition-all duration-200 hover:border-primary/60 disabled:opacity-60 disabled:cursor-not-allowed;
+
+                    img {
+                        @apply w-full h-24 object-cover bg-muted;
+                    }
+
+                    .version-meta {
+                        @apply flex flex-col gap-0.5 px-2.5 py-2;
+                    }
+
+                    .label {
+                        @apply text-xs font-semibold text-foreground;
+                    }
+
+                    .caption {
+                        @apply text-xs text-subtle-foreground line-clamp-2;
+                    }
+
+                    &.is-active {
+                        @apply border-primary ring-1 ring-primary cursor-default;
+
+                        .label {
+                            @apply text-accent-foreground;
+                        }
+                    }
+                }
+            }
+
+            .label-controls {
+                .label-toggle {
+                    @apply flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-foreground cursor-pointer;
+
+                    input {
+                        @apply w-4 h-4 accent-primary;
+                    }
+
+                    .hint {
+                        @apply basis-full pl-6;
+                    }
+                }
+
+                .label-options {
+                    @apply flex flex-wrap items-center gap-2 pl-6;
+                }
+
+                .label-chip {
+                    @apply rounded-full border border-border-strong bg-card px-3 h-8 text-sm text-foreground transition-all duration-200 hover:border-primary/60;
+
+                    &.is-active {
+                        @apply border-primary bg-accent text-accent-foreground ring-1 ring-primary;
+                    }
+                }
+
+                .label-input {
+                    @apply flex-1 min-w-44 h-8 rounded-xl border border-input bg-card px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring/50 focus:border-primary;
+                }
+            }
+
             .share-bar {
                 @apply flex flex-wrap items-center gap-2.5 px-5 py-3 bg-accent border-b border-border;
 

@@ -28,6 +28,19 @@ interface DesignItem {
     kind?: "floorplan" | "room";
     style?: string | null;
     instructions?: string | null;
+    // Text drawn onto the render to mark it as AI-made; null/empty means no label.
+    labelText?: string | null;
+    // Owner only: every render of the project, newest first, and the file name of the current one.
+    renders?: RenderVersion[];
+    activeRender?: string | null;
+}
+
+interface RenderVersion {
+    id: string;
+    image: string;
+    style: string | null;
+    instructions: string | null;
+    createdAt: string;
 }
 
 interface DesignConfig {

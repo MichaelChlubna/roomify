@@ -36,7 +36,7 @@ export async function action({ request, params }: Route.ActionArgs) {
         const rendered = await renderImage({ image: source.buffer, mimeType: source.mimeType, prompt });
         const updated = await saveRender(project, rendered.image, rendered.mimeType, design);
 
-        return Response.json({ project: toDesignItem(updated) });
+        return Response.json({ project: toDesignItem(updated, { withHistory: true }) });
     } catch (e) {
         console.error("Render failed:", e);
         return Response.json({ error: "Vizualizaci se nepodařilo vytvořit. Zkuste to prosím později." }, { status: 502 });

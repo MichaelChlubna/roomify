@@ -103,3 +103,12 @@ export const setProjectVisibility = async ({ id, isPublic }: { id: string; isPub
     });
     return project;
 };
+
+// Owner settings on a project: the label drawn onto the render, or which earlier version is current.
+export const updateProject = async ({ id, ...changes }: { id: string; labelText?: string | null; activeRenderId?: string }) => {
+    const { project } = await request<{ project: DesignItem }>(`/api/projects/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify(changes),
+    });
+    return project;
+};
