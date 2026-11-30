@@ -55,6 +55,11 @@ export type ProjectKind = (typeof PROJECT_KINDS)[number];
 
 export const MAX_ROOM_INSTRUCTIONS_LENGTH = 500;
 
+// Label that can be drawn onto a render so viewers know the image was made by AI.
+export const DEFAULT_RENDER_LABEL = "Ilustrační vizualizace";
+export const RENDER_LABEL_PRESETS = ["Ilustrační vizualizace", "Vizualizace", "Vygenerováno AI"];
+export const MAX_RENDER_LABEL_LENGTH = 40;
+
 // Interior styles offered for room photos; `prompt` is what the image model gets.
 export const ROOM_STYLES = [
     { id: "modern", label: "Moderní", hint: "Čisté linie, neutrální barvy", prompt: "contemporary modern: clean lines, neutral palette with warm accents, sleek low-profile furniture, matte finishes, integrated lighting" },

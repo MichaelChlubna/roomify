@@ -1,9 +1,10 @@
 import { useNavigate, useOutletContext, useParams} from "react-router";
 import {useEffect, useRef, useState} from "react";
-import {Check, Copy, Download, RefreshCcw, Share2, Sparkles, X} from "lucide-react";
+import {Check, Copy, Download, History, RefreshCcw, Share2, Sparkles, Tag, X} from "lucide-react";
 import Button from "../../components/ui/Button";
-import {getProjectById, renderProject, setProjectVisibility} from "../../lib/api";
-import {APP_NAME, findRoomStyle, MAX_ROOM_INSTRUCTIONS_LENGTH, ROOM_STYLES, SHARE_STATUS_RESET_DELAY_MS} from "../../lib/constants";
+import {getProjectById, renderProject, setProjectVisibility, updateProject} from "../../lib/api";
+import {useLabeledImage} from "../../lib/render-label";
+import {APP_NAME, DEFAULT_RENDER_LABEL, findRoomStyle, MAX_RENDER_LABEL_LENGTH, MAX_ROOM_INSTRUCTIONS_LENGTH, RENDER_LABEL_PRESETS, ROOM_STYLES, SHARE_STATUS_RESET_DELAY_MS} from "../../lib/constants";
 import {ReactCompareSlider, ReactCompareSliderImage} from "react-compare-slider";
 
 const VisualizerId = () => {
@@ -30,6 +31,45 @@ const VisualizerId = () => {
     const [shareStatus, setShareStatus] = useState<ShareStatus>("idle");
     // Width/height of the floor plan; the comparison box takes this shape so neither image is cropped.
     const [sourceRatio, setSourceRatio] = useState<number | null>(null);
+
+    // The render as shown, downloaded and compared: with the "this is a visualization" label drawn in, if set.
+    const displayImage = useLabeledImage(currentImage, project?.labelText);
+    const [labelDraft, setLabelDraft] = useState("");
+    const isLabelOn = !!project?.labelText;
+
+    const renders = project?.renders ?? [];
+    const activeVersion = renders.find((r) => project?.renderedImage && r.image.split('?')[0] === project.renderedImage.split('?')[0]);
+    const [restoringId, setRestoringId] = useState<string | null>(null);
+
+    const saveLabel = async (labelText: string | null) => {
+        if (!project) return;
+
+        try {
+            const updated = await updateProject({ id: project.id, labelText });
+            setProject(updated);
+            setLabelDraft(updated.labelText ?? labelDraft);
+        } catch (error) {
+            console.error('Saving the label failed: ', error);
+        }
+    }
+
+    const restoreVersion = async (version: RenderVersion) => {
+        if (!project || isProcessing) return;
+
+        try {
+            setRestoringId(version.id);
+            const updated = await updateProject({ id: project.id, activeRenderId: version.id });
+            setProject(updated);
+            setCurrentImage(updated.renderedImage || null);
+            setSelectedStyle(updated.style ?? null);
+            setInstructions(updated.instructions ?? "");
+            setRenderError(null);
+        } catch (error) {
+            console.error('Restoring the version failed: ', error);
+        } finally {
+            setRestoringId(null);
+        }
+    }
 
     useEffect(() => {
         if (!project?.sourceImage) return;
@@ -78,10 +118,10 @@ const VisualizerId = () => {
 
     const handleBack = () => navigate('/');
     const handleExport = () => {
-        if (!currentImage) return;
+        if (!displayImage) return;
 
         const link = document.createElement('a');
-        link.href = currentImage;
+        link.href = displayImage;
         link.download = `${isRoom ? 'navrh' : 'vizualizace'}-${id || 'projekt'}.png`;
         document.body.appendChild(link);
         link.click();
@@ -127,6 +167,7 @@ const VisualizerId = () => {
             setCurrentImage(fetchedProject?.renderedImage || null);
             setSelectedStyle(fetchedProject?.style ?? null);
             setInstructions(fetchedProject?.instructions ?? "");
+            setLabelDraft(fetchedProject?.labelText || DEFAULT_RENDER_LABEL);
             setIsProjectLoading(false);
             hasInitialGenerated.current = false;
         };
@@ -203,6 +244,11 @@ const VisualizerId = () => {
                             >
                                 <Download className="w-4 h-4" /> Stáhnout
                             </Button>
+                            {isOwner && !isRoom && currentImage && (
+                                <Button variant="outline" size="sm" onClick={() => runGeneration(project)} disabled={isProcessing}>
+                                    <RefreshCcw className="w-4 h-4" /> Nová verze
+                                </Button>
+                            )}
                             {isOwner && (
                                 <Button variant="outline" size="sm" onClick={handleShare}
                                         disabled={!currentImage || shareStatus === "saving"}>
@@ -268,14 +314,14 @@ const VisualizerId = () => {
                                     <Sparkles className="w-4 h-4" />
                                     {currentImage ? 'Vytvořit nový návrh' : 'Vytvořit návrh'}
                                 </Button>
-                                {currentImage && <span className="hint">Nový návrh nahradí ten současný.</span>}
+                                {currentImage && <span className="hint">Předchozí návrhy zůstanou v historii níže.</span>}
                             </div>
                         </div>
                     )}
 
                     <div className={`render-area ${isProcessing ? 'is-processing': ''}`}>
                         {currentImage ? (
-                            <img src={currentImage} alt={isRoom ? 'AI návrh interiéru' : 'AI vizualizace'} className="render-img" />
+                            <img src={displayImage ?? currentImage} alt={isRoom ? 'AI návrh interiéru' : 'AI vizualizace'} className="render-img" />
                         ) : (
                             <div className="render-placeholder">
                                 {project?.sourceImage && (
@@ -310,6 +356,86 @@ const VisualizerId = () => {
                         )}
                     </div>
 
+                    {isOwner && renders.length > 0 && (
+                        <div className="version-history">
+                            <div className="design-label">
+                                <History className="w-4 h-4" />
+                                <span>Historie verzí</span>
+                                <span className="hint">{renders.length === 1 ? 'Zatím jedna verze' : `${renders.length} verzí · kliknutím se k verzi vrátíte`}</span>
+                            </div>
+                            <div className="version-strip">
+                                {renders.map((version, index) => {
+                                    const isActive = version === activeVersion;
+                                    const versionStyle = findRoomStyle(version.style);
+                                    const caption = [versionStyle?.label, version.instructions].filter(Boolean).join(' · ');
+
+                                    return (
+                                        <button
+                                            key={version.id}
+                                            type="button"
+                                            className={`version-item ${isActive ? 'is-active' : ''}`}
+                                            aria-pressed={isActive}
+                                            disabled={isProcessing || !!restoringId}
+                                            title={caption || undefined}
+                                            onClick={() => !isActive && restoreVersion(version)}
+                                        >
+                                            <img src={version.image} alt={`Verze ${renders.length - index}`} loading="lazy" />
+                                            <span className="version-meta">
+                                                <span className="label">
+                                                    Verze {renders.length - index}{isActive ? ' · aktuální' : ''}
+                                                </span>
+                                                <span className="hint">
+                                                    {restoringId === version.id ? 'Obnovuji…' : new Date(version.createdAt).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                                </span>
+                                                {caption && <span className="caption">{caption}</span>}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+
+                    {isOwner && currentImage && (
+                        <div className="label-controls">
+                            <label className="label-toggle">
+                                <input
+                                    type="checkbox"
+                                    checked={isLabelOn}
+                                    onChange={(e) => saveLabel(e.target.checked ? (labelDraft.trim() || DEFAULT_RENDER_LABEL) : null)}
+                                />
+                                <Tag className="w-4 h-4" />
+                                <span>Označit obrázek jako vizualizaci</span>
+                                <span className="hint">Text se vloží přímo do obrázku, uvidí ho i návštěvníci sdíleného odkazu a bude ve staženém souboru.</span>
+                            </label>
+
+                            {isLabelOn && (
+                                <div className="label-options">
+                                    {RENDER_LABEL_PRESETS.map((preset) => (
+                                        <button
+                                            key={preset}
+                                            type="button"
+                                            className={`label-chip ${project.labelText === preset ? 'is-active' : ''}`}
+                                            onClick={() => saveLabel(preset)}
+                                        >
+                                            {preset}
+                                        </button>
+                                    ))}
+                                    <input
+                                        className="label-input"
+                                        value={labelDraft}
+                                        maxLength={MAX_RENDER_LABEL_LENGTH}
+                                        placeholder="Vlastní text"
+                                        aria-label="Vlastní text označení"
+                                        onChange={(e) => setLabelDraft(e.target.value)}
+                                        onBlur={() => labelDraft.trim() && labelDraft.trim() !== project.labelText && saveLabel(labelDraft)}
+                                        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+                                    />
+                                </div>
+                            )}
+                        </div>
+                    )}
+
                 </div>
 
                 <div className="panel compare">
@@ -330,7 +456,7 @@ const VisualizerId = () => {
                                     <ReactCompareSliderImage src={project?.sourceImage} alt="před" style={{ objectFit: 'contain' }} />
                                 }
                                 itemTwo={
-                                    <ReactCompareSliderImage src={currentImage || project?.renderedImage || ''} alt="po" style={{ objectFit: 'contain' }} />
+                                    <ReactCompareSliderImage src={displayImage || project?.renderedImage || ''} alt="po" style={{ objectFit: 'contain' }} />
                                 }
                             />
                         ) : (

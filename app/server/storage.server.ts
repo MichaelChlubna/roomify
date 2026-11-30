@@ -26,7 +26,8 @@ export const parseDataUrl = (dataUrl: string) => {
 const projectDir = (projectId: string) => path.join(UPLOADS_DIR, projectId);
 
 // Files are stored as <uploads>/<projectId>/<label>.<ext>; only that bare name is kept in the DB.
-export const saveProjectImage = async (projectId: string, label: "source" | "rendered", buffer: Buffer, mimeType: string) => {
+// Renders use a unique label per version so earlier versions are never overwritten.
+export const saveProjectImage = async (projectId: string, label: string, buffer: Buffer, mimeType: string) => {
     const ext = MIME_TO_EXT[mimeType];
     if (!ext) throw new Error(`Unsupported image type: ${mimeType}`);
 
