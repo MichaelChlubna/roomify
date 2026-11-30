@@ -43,6 +43,12 @@ export const resetPassword = ({ token, password }: { token: string; password: st
         body: JSON.stringify({ intent: "reset", token, password }),
     });
 
+export const requestPasswordReset = ({ email }: { email: string }) =>
+    request<{ ok: true }>("/api/auth", {
+        method: "POST",
+        body: JSON.stringify({ intent: "forgot", email }),
+    });
+
 export const signOut = () =>
     request("/api/auth", { method: "POST", body: JSON.stringify({ intent: "logout" }) });
 

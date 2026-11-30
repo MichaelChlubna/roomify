@@ -78,6 +78,17 @@ export const createUser = async ({ email, name, password }: { email: string; nam
 
 const hashResetToken = (token: string) => crypto.createHash("sha256").update(token).digest("hex");
 
+const RESET_LINK_TTL_MS = 24 * 60 * 60 * 1000;
+
+// Creates a one-time reset token; only its hash is stored.
+export const createPasswordResetToken = (userId: string) => {
+    const token = crypto.randomBytes(32).toString("base64url");
+    const expiresAt = new Date(Date.now() + RESET_LINK_TTL_MS).toISOString();
+    getDb().prepare("INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)")
+        .run(hashResetToken(token), userId, expiresAt);
+    return token;
+};
+
 // Sets a new password through a one-time link; returns the user, or null when the link is unknown or expired.
 export const resetPasswordWithToken = async (token: string, password: string) => {
     const db = getDb();

@@ -79,6 +79,12 @@ export default function Login() {
                            onChange={(e) => setPassword(e.target.value)}
                            autoComplete={isRegister ? "new-password" : "current-password"} />
 
+                    {!isRegister && (
+                        <div className="text-right">
+                            <Link to="/forgot-password" className="text-sm text-primary font-semibold">Zapomenuté heslo?</Link>
+                        </div>
+                    )}
+
                     {error && <p className="text-sm text-destructive">{error}</p>}
 
                     <Button type="submit" fullWidth disabled={isSubmitting}>

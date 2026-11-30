@@ -3,15 +3,21 @@ import {
     createUser,
     createUserSessionHeaders,
     destroyUserSessionHeaders,
+    createPasswordResetToken,
     findUserByEmail,
     getUser,
     resetPasswordWithToken,
     toPublicUser,
     verifyPassword,
 } from "../server/auth.server";
-import { ALLOW_REGISTRATION } from "../server/config.server";
+import { ALLOW_REGISTRATION, getAppUrl } from "../server/config.server";
+import { isMailConfigured, sendMail } from "../server/mail.server";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Last reset e-mail per address, so the form can't be used to flood an inbox.
+const lastResetMail = new Map<string, number>();
+const RESET_MAIL_INTERVAL_MS = 2 * 60 * 1000;
 
 export async function loader({ request }: Route.LoaderArgs) {
     const user = await getUser(request);
@@ -35,6 +41,29 @@ export async function action({ request }: Route.ActionArgs) {
         if (!user) return Response.json({ error: "Odkaz je neplatný nebo vypršel" }, { status: 400 });
 
         return Response.json({ user: toPublicUser(user) }, { headers: await createUserSessionHeaders(request, user.id) });
+    }
+
+    if (intent === "forgot") {
+        const email = String(body?.email ?? "").trim().toLowerCase();
+        if (!EMAIL_PATTERN.test(email)) return Response.json({ error: "Zadejte platný e-mail" }, { status: 400 });
+        if (!isMailConfigured()) {
+            return Response.json({ error: "Odesílání e-mailů není nastavené. Obraťte se na správce." }, { status: 503 });
+        }
+
+        const user = findUserByEmail(email);
+        const last = lastResetMail.get(email) ?? 0;
+        if (user && Date.now() - last > RESET_MAIL_INTERVAL_MS) {
+            lastResetMail.set(email, Date.now());
+            const link = `${getAppUrl(request)}/reset-password?token=${createPasswordResetToken(user.id)}`;
+            await sendMail({
+                to: user.email,
+                subject: "Obnovení hesla",
+                text: `Dobrý den,\n\npro nastavení nového hesla otevřete tento odkaz (platí 24 hodin):\n${link}\n\nPokud jste o obnovu nežádali, e-mail ignorujte.`,
+            });
+        }
+
+        // Same answer whether or not the account exists
+        return Response.json({ ok: true });
     }
 
     const email = String(body?.email ?? "").trim().toLowerCase();
