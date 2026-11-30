@@ -5,6 +5,7 @@ import {
     destroyUserSessionHeaders,
     findUserByEmail,
     getUser,
+    resetPasswordWithToken,
     toPublicUser,
     verifyPassword,
 } from "../server/auth.server";
@@ -23,6 +24,17 @@ export async function action({ request }: Route.ActionArgs) {
 
     if (intent === "logout") {
         return Response.json({ user: null }, { headers: await destroyUserSessionHeaders(request) });
+    }
+
+    if (intent === "reset") {
+        const token = String(body?.token ?? "");
+        const password = String(body?.password ?? "");
+        if (password.length < 8) return Response.json({ error: "Heslo musí mít aspoň 8 znaků" }, { status: 400 });
+
+        const user = token ? await resetPasswordWithToken(token, password) : null;
+        if (!user) return Response.json({ error: "Odkaz je neplatný nebo vypršel" }, { status: 400 });
+
+        return Response.json({ user: toPublicUser(user) }, { headers: await createUserSessionHeaders(request, user.id) });
     }
 
     const email = String(body?.email ?? "").trim().toLowerCase();

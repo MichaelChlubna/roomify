@@ -76,6 +76,27 @@ export const createUser = async ({ email, name, password }: { email: string; nam
     return user;
 };
 
+const hashResetToken = (token: string) => crypto.createHash("sha256").update(token).digest("hex");
+
+// Sets a new password through a one-time link; returns the user, or null when the link is unknown or expired.
+export const resetPasswordWithToken = async (token: string, password: string) => {
+    const db = getDb();
+    const tokenHash = hashResetToken(token);
+    const reset = db.prepare("SELECT user_id, expires_at FROM password_resets WHERE token_hash = ?").get(tokenHash) as
+        | { user_id: string; expires_at: string }
+        | undefined;
+
+    db.prepare("DELETE FROM password_resets WHERE token_hash = ? OR expires_at < ?").run(tokenHash, new Date().toISOString());
+    if (!reset || reset.expires_at < new Date().toISOString()) return null;
+
+    const user = findUserById(reset.user_id);
+    if (!user) return null;
+
+    db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(await hashPassword(password), user.id);
+    db.prepare("DELETE FROM password_resets WHERE user_id = ?").run(user.id);
+    return user;
+};
+
 export const getUser = async (request: Request) => {
     const session = await sessionStorage.getSession(request.headers.get("Cookie"));
     const userId = session.get("userId");

@@ -35,6 +35,13 @@ export const getDb = () => {
         );
 
         CREATE INDEX IF NOT EXISTS projects_owner_idx ON projects(owner_id, created_at);
+
+        -- One-time password reset links, created by scripts/reset-password-link.mjs
+        CREATE TABLE IF NOT EXISTS password_resets (
+            token_hash TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            expires_at TEXT NOT NULL
+        );
     `);
 
     // Columns added after the first release; older databases get them on startup.

@@ -37,6 +37,12 @@ export const register = ({ name, email, password }: { name: string; email: strin
         body: JSON.stringify({ intent: "register", name, email, password }),
     });
 
+export const resetPassword = ({ token, password }: { token: string; password: string }) =>
+    request<{ user: ApiUser }>("/api/auth", {
+        method: "POST",
+        body: JSON.stringify({ intent: "reset", token, password }),
+    });
+
 export const signOut = () =>
     request("/api/auth", { method: "POST", body: JSON.stringify({ intent: "logout" }) });
 
